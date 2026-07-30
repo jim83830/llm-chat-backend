@@ -30,7 +30,7 @@
     "vitest": "^4.1.10"
   },
   "scripts": {
-    "build": "tsup src/index.ts --format esm --clean",
+    "build": "tsup src/index.ts src/db/migrate.ts --format esm --clean",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=../../.env src/db/migrate.ts",
     "dev": "tsx watch --env-file-if-exists=../../.env src/index.ts",
