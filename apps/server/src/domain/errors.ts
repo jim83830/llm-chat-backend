@@ -14,12 +14,25 @@ export abstract class AppError extends Error {
   abstract readonly code: string;
 
   /** Safe to expose: this is serialised into the response body. */
-  readonly details: Record<string, unknown> | undefined;
+  details: Record<string, unknown> | undefined;
 
   constructor(message: string, details?: Record<string, unknown>) {
     super(message);
     this.name = new.target.name;
     this.details = details;
+  }
+
+  /**
+   * Add context an inner layer could not know.
+   *
+   * A provider adapter knows the upstream status; only the service above it
+   * knows which message the caller should retry. Mutating on the way out is
+   * safe because these errors are constructed here and rethrown immediately —
+   * nothing else holds a reference.
+   */
+  withDetails(extra: Record<string, unknown>): this {
+    this.details = { ...this.details, ...extra };
+    return this;
   }
 }
 

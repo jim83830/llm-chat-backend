@@ -13,9 +13,12 @@ import type { Database } from "./db/client.js";
 import type { LlmProvider } from "./llm/provider.js";
 import { registerErrorHandler } from "./plugins/error-handler.js";
 import { registerSwagger } from "./plugins/swagger.js";
+import { MessageRepository } from "./repositories/message.repository.js";
 import { SessionRepository } from "./repositories/session.repository.js";
 import { createHealthRoutes } from "./routes/health.routes.js";
+import { createMessageRoutes } from "./routes/message.routes.js";
 import { createSessionRoutes } from "./routes/session.routes.js";
+import { ChatService } from "./services/chat.service.js";
 import { SessionService } from "./services/session.service.js";
 
 /**
@@ -74,7 +77,9 @@ export function buildApp(deps: AppDeps): App {
   });
 
   const sessionRepository = new SessionRepository(deps.db);
+  const messageRepository = new MessageRepository(deps.db);
   const sessionService = new SessionService(sessionRepository, deps.config);
+  const chatService = new ChatService(sessionRepository, messageRepository, deps.llm, deps.config);
 
   // Swagger first: it collects schemas as routes are registered, so anything
   // added before it would be missing from the generated document.
@@ -82,6 +87,7 @@ export function buildApp(deps: AppDeps): App {
 
   void app.register(createHealthRoutes(deps.db));
   void app.register(createSessionRoutes(sessionService), { prefix: "/v1" });
+  void app.register(createMessageRoutes(chatService), { prefix: "/v1" });
 
   return app;
 }

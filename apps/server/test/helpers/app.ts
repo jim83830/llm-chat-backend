@@ -56,8 +56,7 @@ export async function buildTestApp(options: BuildTestAppOptions = {}): Promise<T
     config,
     reset: async () => {
       await truncateAll(handle.db);
-      llm.calls.length = 0;
-      llm.failWith = null;
+      llm.reset();
     },
     close: async () => {
       await app.close();

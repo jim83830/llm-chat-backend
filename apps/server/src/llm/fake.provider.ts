@@ -24,9 +24,28 @@ export class FakeProvider implements LlmProvider {
   reply: string;
   failWith: Error | null;
 
+  private readonly initialReply: string;
+  private readonly initialFailWith: Error | null;
+
   constructor(options: FakeProviderOptions = {}) {
-    this.reply = options.reply ?? "This is a fake reply.";
-    this.failWith = options.failWith ?? null;
+    this.initialReply = options.reply ?? "This is a fake reply.";
+    this.initialFailWith = options.failWith ?? null;
+    this.reply = this.initialReply;
+    this.failWith = this.initialFailWith;
+  }
+
+  /**
+   * Restore the state this was constructed with.
+   *
+   * The app holds one provider instance for its lifetime, so a test that
+   * steers behaviour would otherwise leak it into every test that follows.
+   * Keeping the knowledge of what to restore here means callers cannot forget
+   * a field — which is exactly how that bug appeared the first time.
+   */
+  reset(): void {
+    this.calls.length = 0;
+    this.reply = this.initialReply;
+    this.failWith = this.initialFailWith;
   }
 
   async complete(messages: LlmMessage[], options: CompleteOptions): Promise<LlmCompletion> {
