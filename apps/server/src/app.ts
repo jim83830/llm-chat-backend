@@ -9,8 +9,14 @@ import Fastify, {
 import { randomUUID } from "node:crypto";
 
 import type { Config } from "./config.js";
+import type { Database } from "./db/client.js";
+import type { LlmProvider } from "./llm/provider.js";
 import { registerErrorHandler } from "./plugins/error-handler.js";
-import { healthRoutes } from "./routes/health.routes.js";
+import { registerSwagger } from "./plugins/swagger.js";
+import { SessionRepository } from "./repositories/session.repository.js";
+import { createHealthRoutes } from "./routes/health.routes.js";
+import { createSessionRoutes } from "./routes/session.routes.js";
+import { SessionService } from "./services/session.service.js";
 
 /**
  * The Fastify instance shape used throughout this service, with the TypeBox
@@ -26,20 +32,30 @@ export type App = FastifyInstance<
 
 export interface AppDeps {
   config: Config;
+  db: Database;
+  llm: LlmProvider;
 }
 
 /**
- * Assemble the application.
+ * The composition root: build the object graph and wire it into routes.
  *
- * This is the composition root: it wires dependencies into routes and returns a
- * ready instance. It deliberately never calls `listen()` — binding a port is
- * `index.ts`'s job — so tests can drive the full route stack through
- * `app.inject()` without touching the network.
+ * Never calls `listen()`. Binding a port is `index.ts`'s job, which is what
+ * lets tests drive the full route stack through `app.inject()` with no network
+ * and no port allocation.
  */
 export function buildApp(deps: AppDeps): App {
   const app = Fastify({
     // Tests assert on responses, not logs; a logger here only adds noise.
     logger: deps.config.NODE_ENV === "test" ? false : { level: "info" },
+    ajv: {
+      customOptions: {
+        // Fastify defaults this to true, which makes `additionalProperties:
+        // false` strip unknown fields instead of rejecting them. A client that
+        // misspells `title` would get a 201 and a session with no title, and
+        // nothing would tell them why. Failing loudly is the kinder contract.
+        removeAdditional: false,
+      },
+    },
     // Honour an upstream request id when one is supplied, so a trace survives
     // across service boundaries. This value is echoed in every error response.
     genReqId: (request) => {
@@ -48,6 +64,8 @@ export function buildApp(deps: AppDeps): App {
     },
   }).withTypeProvider<TypeBoxTypeProvider>();
 
+  registerErrorHandler(app);
+
   // Surface the request id on every response. Error bodies carry it too, but a
   // header means a client can correlate a successful-looking response with a
   // server log without parsing the body.
@@ -55,9 +73,15 @@ export function buildApp(deps: AppDeps): App {
     void reply.header("x-request-id", request.id);
   });
 
-  registerErrorHandler(app);
+  const sessionRepository = new SessionRepository(deps.db);
+  const sessionService = new SessionService(sessionRepository, deps.config);
 
-  void app.register(healthRoutes);
+  // Swagger first: it collects schemas as routes are registered, so anything
+  // added before it would be missing from the generated document.
+  registerSwagger(app);
+
+  void app.register(createHealthRoutes(deps.db));
+  void app.register(createSessionRoutes(sessionService), { prefix: "/v1" });
 
   return app;
 }

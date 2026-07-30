@@ -1,9 +1,9 @@
 import { Type } from "@sinclair/typebox";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { type App, buildApp } from "../../src/app.js";
-import { loadConfig } from "../../src/config.js";
+import type { App } from "../../src/app.js";
 import { LlmTimeoutError, LlmUpstreamError, NotFoundError } from "../../src/domain/errors.js";
+import { type TestApp, buildTestApp } from "../helpers/app.js";
 
 /**
  * Routes that exist only to make each branch of the error handler reachable.
@@ -35,24 +35,16 @@ async function faultyRoutes(app: App): Promise<void> {
 }
 
 describe("error handling", () => {
+  let harness: TestApp;
   let app: App;
 
   beforeAll(async () => {
-    app = buildApp({
-      config: loadConfig({
-        NODE_ENV: "test",
-        DATABASE_URL: "postgres://unused",
-        LLM_BASE_URL: "https://unused",
-        LLM_API_KEY: "unused",
-        LLM_MODEL: "unused",
-      }),
-    });
-    await app.register(faultyRoutes);
-    await app.ready();
+    harness = await buildTestApp({ extraRoutes: faultyRoutes });
+    app = harness.app;
   });
 
   afterAll(async () => {
-    await app.close();
+    await harness.close();
   });
 
   it("returns the standard envelope for an unknown route", async () => {

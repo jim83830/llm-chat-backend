@@ -20,7 +20,7 @@ export const ErrorResponse = Type.Object(
       details: Type.Optional(Type.Record(Type.String(), Type.Unknown())),
     }),
   },
-  { $id: "ErrorResponse", title: "Error" },
+  { title: "Error" },
 );
 
 /**
