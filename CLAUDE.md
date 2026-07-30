@@ -75,7 +75,11 @@ Do not change these without updating `docs/design.md`.
   can land in the same millisecond.
 - **`sessions.last_message_at` is deliberately denormalised** so listing sessions
   never aggregates over `messages`. Every path that appends a message updates it.
-- **Pagination is keyset, never OFFSET.**
+  It is `NOT NULL` (default `now()`): a nullable sort key cannot participate in a
+  correct keyset cursor, and a brand-new session belongs at the top of the list.
+- **Pagination is keyset, never OFFSET.** A cursor over a non-unique sort key
+  must carry the id as a tiebreaker, or rows sharing a value are dropped at the
+  page boundary. See `repositories/cursor.ts`.
 
 ## Code conventions
 

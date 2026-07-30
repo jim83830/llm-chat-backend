@@ -17,8 +17,12 @@ export interface Session {
   createdAt: Date;
   /** Mutations of the session record itself, not conversation activity. */
   updatedAt: Date;
-  /** Conversation activity. The session list sorts on this. */
-  lastMessageAt: Date | null;
+  /**
+   * Conversation activity. The session list sorts on this. Defaults to the
+   * creation time, so a session with no messages yet still has a defined
+   * position — at the top, where a user just created it.
+   */
+  lastMessageAt: Date;
 }
 
 export interface Message {

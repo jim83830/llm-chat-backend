@@ -1,5 +1,5 @@
 {
-  "id": "ffd1a9c2-ead0-4cc0-9802-77fdbb7cf776",
+  "id": "45d4fc62-329f-455b-adaa-4612991ee357",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -137,15 +137,22 @@
           "name": "last_message_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true,
+          "default": "now()"
         }
       },
       "indexes": {
-        "sessions_last_message_at_idx": {
-          "name": "sessions_last_message_at_idx",
+        "sessions_activity_idx": {
+          "name": "sessions_activity_idx",
           "columns": [
             {
               "expression": "last_message_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
               "isExpression": false,
               "asc": false,
               "nulls": "last"

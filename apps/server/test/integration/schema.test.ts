@@ -36,8 +36,10 @@ describe("database schema", () => {
     expect(row).toMatchObject({ id, model: "test-model", title: null, systemPrompt: null });
     expect(row?.createdAt).toBeInstanceOf(Date);
     expect(row?.updatedAt).toBeInstanceOf(Date);
-    // Never used yet, so it sorts last in the session list.
-    expect(row?.lastMessageAt).toBeNull();
+    // Defaults to creation time rather than NULL: a nullable sort key cannot
+    // participate in a correct keyset cursor, and a session you just made
+    // belongs at the top of the list.
+    expect(row?.lastMessageAt).toBeInstanceOf(Date);
   });
 
   it("deletes a session's messages along with it", async () => {

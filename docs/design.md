@@ -82,7 +82,7 @@ sessions
   model           text         NOT NULL
   created_at      timestamptz  NOT NULL
   updated_at      timestamptz  NOT NULL
-  last_message_at timestamptz  NULL
+  last_message_at timestamptz  NOT NULL  DEFAULT now()
 
 messages
   id          uuid          PK           -- UUIDv7
@@ -92,8 +92,8 @@ messages
   model       text          NULL         -- recorded on assistant messages only
   created_at  timestamptz   NOT NULL
 
-INDEX messages_session_id_id_idx   ON messages (session_id, id)
-INDEX sessions_last_message_at_idx ON sessions (last_message_at DESC NULLS LAST)
+INDEX messages_session_id_id_idx ON messages (session_id, id)
+INDEX sessions_activity_idx      ON sessions (last_message_at DESC, id DESC)
 ```
 
 Field semantics worth pinning down, because each has a plausible alternative
@@ -111,6 +111,12 @@ reading:
   system prompt). `last_message_at` tracks conversation activity. They are
   separate because the session list sorts on the latter, and renaming a session
   should not reorder it.
+- **`sessions.last_message_at`** is `NOT NULL`, defaulting to creation time. The
+  obvious alternative — `NULL` until the first message, ordered `NULLS LAST` —
+  fails for two reasons. A nullable sort key cannot participate in a correct
+  keyset cursor, because row comparison against `NULL` does not agree with
+  `NULLS LAST`, so pages silently skip rows at the boundary. And a session the
+  user just created belongs at the top of their list, not buried at the bottom.
 - **`sessions.title`** is `NULL` until the first user message arrives, at which
   point it is set to that message's content truncated to 80 characters. It is
   never recomputed afterwards.
@@ -147,7 +153,7 @@ contained because exactly one place writes messages.
 
 | Query                          | Plan                                                              |
 | ------------------------------ | ----------------------------------------------------------------- |
-| List sessions, recent first    | Index scan on `sessions_last_message_at_idx`, no join to `messages` |
+| List sessions, recent first    | Index scan on `sessions_activity_idx`, no join to `messages`        |
 | Session message history        | Index scan on `messages_session_id_id_idx`, already in order        |
 | Paginate history               | Keyset on the same index: `session_id = $1 AND id < $2`             |
 | Build LLM context (last N)     | Same index, `ORDER BY id DESC LIMIT N`, reversed in memory          |

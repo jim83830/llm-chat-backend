@@ -15,9 +15,9 @@ CREATE TABLE "sessions" (
 	"model" text NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"last_message_at" timestamp with time zone
+	"last_message_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
 ALTER TABLE "messages" ADD CONSTRAINT "messages_session_id_sessions_id_fk" FOREIGN KEY ("session_id") REFERENCES "public"."sessions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "messages_session_id_id_idx" ON "messages" USING btree ("session_id","id");--> statement-breakpoint
-CREATE INDEX "sessions_last_message_at_idx" ON "sessions" USING btree ("last_message_at" DESC NULLS LAST);
+CREATE INDEX "sessions_activity_idx" ON "sessions" USING btree ("last_message_at" DESC NULLS LAST,"id" DESC NULLS LAST);

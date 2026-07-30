@@ -34,12 +34,19 @@ export const sessions = pgTable(
      * largest table in the schema would scale with total message volume.
      *
      * Separate from `updated_at` so renaming a session does not reorder it.
+     *
+     * NOT NULL, defaulting to creation time, for two reasons. A nullable sort
+     * key cannot participate in a correct keyset cursor — row comparison
+     * against NULL does not agree with NULLS LAST, so pages would skip or
+     * repeat. And a session you just created belongs at the top of the list,
+     * not buried at the bottom.
      */
-    lastMessageAt: timestamp("last_message_at", { withTimezone: true }),
+    lastMessageAt: timestamp("last_message_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
-    // Sessions that have never been used sort last rather than first.
-    index("sessions_last_message_at_idx").on(table.lastMessageAt.desc().nullsLast()),
+    // Total order — last_message_at alone is not unique — so keyset pagination
+    // over the session list is exact.
+    index("sessions_activity_idx").on(table.lastMessageAt.desc(), table.id.desc()),
   ],
 );
 
