@@ -9,6 +9,7 @@ import Fastify, {
 import { randomUUID } from "node:crypto";
 
 import type { Config } from "./config.js";
+import { registerErrorHandler } from "./plugins/error-handler.js";
 import { healthRoutes } from "./routes/health.routes.js";
 
 /**
@@ -53,6 +54,8 @@ export function buildApp(deps: AppDeps): App {
   app.addHook("onSend", async (request, reply) => {
     void reply.header("x-request-id", request.id);
   });
+
+  registerErrorHandler(app);
 
   void app.register(healthRoutes);
 
