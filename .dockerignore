@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.turbo
+**/.git
+**/coverage
+
+.env
+.env.*
+!.env.example
+
+**/*.log
+.claude
+.vscode
+.idea
+docs
